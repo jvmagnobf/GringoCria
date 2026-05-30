@@ -66,6 +66,17 @@ final class ProgressService {
         return completedPhraseIDs.filter { $0.hasPrefix(prefix) }.count
     }
 
+    /// Soma das melhores estrelas conquistadas em todas as frases de um nível.
+    /// Usado para medir progresso por estrelas (em vez de frases concluídas).
+    /// Ex: nível "easy" soma os valores de phraseStars cujas chaves começam com "easy-".
+    func earnedStars(for level: PronunciationLevel) -> Int {
+        let prefix = level.rawValue + "-"
+        return phraseStars
+            .filter { $0.key.hasPrefix(prefix) }
+            .values
+            .reduce(0, +)
+    }
+
     // MARK: - Private
 
     private func load() {

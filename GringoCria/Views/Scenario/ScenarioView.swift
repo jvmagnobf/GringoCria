@@ -15,6 +15,7 @@ struct ScenarioView: View {
     @State private var viewModel: ScenarioViewModel?
     @State private var showTranslation: Bool = false
     @State private var introCompleted: Bool
+    @State private var showIntroHelp: Bool = false
     @Environment(SpeechService.self) private var speechService
     @Environment(AppState.self) private var appState
     @Environment(ProgressService.self) private var progressService
@@ -22,10 +23,12 @@ struct ScenarioView: View {
 
     init(subscenario: Subscenario) {
         self.subscenario = subscenario
-        // Se houver intro em inglês, ela é a fonte preferida da UI. Caso contrário,
-        // usamos o fallback em português.
+        // Cenários intro-only (ex: tutorial Ambulantes) mostram a intro como conteúdo
+        // principal. Cenários com script iniciam a conversa direto — a intro fica
+        // acessível pelo botão Help na toolbar.
         let hasIntro = !(subscenario.preferredIntroPages?.isEmpty ?? true)
-        _introCompleted = State(initialValue: !hasIntro)
+        let isIntroOnly = subscenario.scriptName.isEmpty && hasIntro
+        _introCompleted = State(initialValue: !isIntroOnly)
     }
 
     var body: some View {
@@ -52,11 +55,35 @@ struct ScenarioView: View {
                     }
                 }
             }
+
+            // Intro acessível sob demanda pelo botão Help (cenários com script).
+            if showIntroHelp,
+               let pages = subscenario.preferredIntroPages,
+               !pages.isEmpty {
+                IntroOverlayView(pages: pages, finalCTA: "Tap or swipe to close") {
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        showIntroHelp = false
+                    }
+                }
+                .transition(.opacity)
+                .zIndex(1)
+            }
         }
         .navigationTitle(subscenario.titleEN)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                if hasIntroHelp {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            showIntroHelp = true
+                        }
+                    } label: {
+                        Image(systemName: "questionmark.circle")
+                    }
+                    .accessibilityLabel("Scenario help")
+                }
+
                 Button {
                     showTranslation.toggle()
                 } label: {
@@ -94,6 +121,12 @@ struct ScenarioView: View {
 
     private var isIntroOnly: Bool {
         subscenario.scriptName.isEmpty && !(subscenario.preferredIntroPages?.isEmpty ?? true)
+    }
+
+    /// Mostra o botão Help apenas em cenários com script que têm intro disponível.
+    /// Cenários intro-only já exibem a intro como conteúdo, então não precisam do botão.
+    private var hasIntroHelp: Bool {
+        !isIntroOnly && !(subscenario.preferredIntroPages?.isEmpty ?? true)
     }
 
     private var introCompleteView: some View {

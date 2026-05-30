@@ -41,18 +41,24 @@ final class CardsViewModel {
         phrasesByLevel[level] ?? []
     }
 
-    func completedCount(for level: PronunciationLevel) -> Int {
-        progressService.completedPhraseCount(for: level)
-    }
-
     func totalCount(for level: PronunciationLevel) -> Int {
         phrases(for: level).count
     }
 
-    /// Retorna o progresso de 0.0 a 1.0 para o nível dado.
+    /// Estrelas conquistadas no nível (soma das melhores notas de cada frase).
+    func earnedStars(for level: PronunciationLevel) -> Int {
+        progressService.earnedStars(for: level)
+    }
+
+    /// Máximo de estrelas possível no nível (3 por frase).
+    func totalStars(for level: PronunciationLevel) -> Int {
+        totalCount(for: level) * 3
+    }
+
+    /// Retorna o progresso de 0.0 a 1.0 medido por estrelas conquistadas.
     func progressPercent(for level: PronunciationLevel) -> Double {
-        let total = totalCount(for: level)
+        let total = totalStars(for: level)
         guard total > 0 else { return 0 }
-        return Double(completedCount(for: level)) / Double(total)
+        return Double(earnedStars(for: level)) / Double(total)
     }
 }

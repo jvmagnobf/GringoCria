@@ -69,8 +69,9 @@ struct CardsView: View {
                 ForEach(PronunciationLevel.allCases, id: \.self) { level in
                     LevelCard(
                         level: level,
-                        completed: viewModel.completedCount(for: level),
-                        total: viewModel.totalCount(for: level),
+                        phraseCount: viewModel.totalCount(for: level),
+                        earnedStars: viewModel.earnedStars(for: level),
+                        totalStars: viewModel.totalStars(for: level),
                         progress: viewModel.progressPercent(for: level)
                     ) {
                         // Premium gate temporariamente desativado — todos os níveis acessíveis.
@@ -100,11 +101,12 @@ private struct PracticeDestination: Hashable {
 // MARK: - LevelCard
 
 private struct LevelCard: View {
-    let level:     PronunciationLevel
-    let completed: Int
-    let total:     Int
-    let progress:  Double
-    let onTap:     () -> Void
+    let level:       PronunciationLevel
+    let phraseCount: Int
+    let earnedStars: Int
+    let totalStars:  Int
+    let progress:    Double
+    let onTap:       () -> Void
 
     var body: some View {
         Button(action: onTap) {
@@ -119,12 +121,20 @@ private struct LevelCard: View {
                         .font(.headline)
                         .foregroundStyle(.white)
 
-                    Text("\(completed) / \(total) phrases")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.7))
+                    HStack(spacing: 4) {
+                        Image(systemName: "star.fill")
+                            .font(.caption)
+                            .foregroundStyle(.yellow)
+                        Text("\(earnedStars) / \(totalStars)")
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.7))
+                        Text("· \(phraseCount) phrases")
+                            .font(.subheadline)
+                            .foregroundStyle(.white.opacity(0.5))
+                    }
 
                     ProgressView(value: progress)
-                        .tint(.green)
+                        .tint(.yellow)
                 }
 
                 Spacer()

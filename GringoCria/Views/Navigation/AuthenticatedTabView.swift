@@ -22,7 +22,7 @@ struct AuthenticatedTabView: View {
         TabView {
             HomeView()
                 .tabItem {
-                    Label("Scenarios", systemImage: "house.fill")
+                    Label("Scenarios", systemImage: "bubble.left.and.bubble.right.fill")
                 }
 
             NavigationStack {

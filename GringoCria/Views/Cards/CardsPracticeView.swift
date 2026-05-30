@@ -39,8 +39,8 @@ struct CardsPracticeView: View {
                         .padding(.horizontal, 20)
                         .padding(.bottom, 20)
 
-                    micButton(viewModel: viewModel)
-                        .padding(.horizontal, 40)
+                    bottomControls(viewModel: viewModel)
+                        .padding(.horizontal, 32)
                         .padding(.bottom, 40)
                         .safeAreaPadding(.bottom)
                 }
@@ -65,14 +65,27 @@ struct CardsPracticeView: View {
     private func progressHeader(viewModel: CardsPracticeViewModel) -> some View {
         VStack(spacing: 8) {
             HStack {
-                Text("\(viewModel.completedCount) / \(viewModel.total) (\(Int(viewModel.progressPercent * 100))%)")
+                // Posição atual no nível
+                Text("Phrase \(viewModel.currentPosition) / \(viewModel.total)")
                     .font(.subheadline)
                     .foregroundStyle(.white.opacity(0.8))
+
                 Spacer()
+
+                // Progresso por estrelas conquistadas
+                HStack(spacing: 4) {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(.yellow)
+                    Text("\(viewModel.earnedStars) / \(viewModel.totalStars)")
+                        .font(.subheadline)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white.opacity(0.9))
+                }
             }
 
             ProgressView(value: viewModel.progressPercent)
-                .tint(.green)
+                .tint(.yellow)
         }
     }
 
@@ -182,10 +195,15 @@ struct CardsPracticeView: View {
                 .foregroundStyle(stars == 3 ? .green : .yellow)
 
             if stars < 3 {
-                Text("You said: \"\(transcript)\"")
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.7))
-                    .multilineTextAlignment(.center)
+                VStack(spacing: 2) {
+                    Text("You said: \"\(transcript)\"")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.7))
+                        .multilineTextAlignment(.center)
+                    Text("Hold the mic to try for 3 stars")
+                        .font(.caption2)
+                        .foregroundStyle(.yellow.opacity(0.8))
+                }
             }
         }
     }
@@ -193,8 +211,8 @@ struct CardsPracticeView: View {
     private func successTitle(for stars: Int) -> String {
         switch stars {
         case 3:  return "Perfect!"
-        case 2:  return "Almost perfect!"
-        default: return "Close enough — moving on!"
+        case 2:  return "Almost there!"
+        default: return "Getting closer!"
         }
     }
 
@@ -213,6 +231,69 @@ struct CardsPracticeView: View {
                     )
             }
         }
+    }
+
+    // MARK: - Bottom Controls
+
+    private func bottomControls(viewModel: CardsPracticeViewModel) -> some View {
+        let hasSuccess: Bool = {
+            if case .success = viewModel.feedback { return true }
+            return false
+        }()
+
+        return HStack(spacing: 0) {
+            navButton(
+                systemName: "chevron.left",
+                enabled: viewModel.canGoPrevious,
+                highlighted: false
+            ) {
+                withAnimation(.easeInOut(duration: 0.2)) { viewModel.goToPrevious() }
+            }
+            .accessibilityLabel("Previous phrase")
+
+            Spacer()
+
+            micButton(viewModel: viewModel)
+
+            Spacer()
+
+            navButton(
+                systemName: "chevron.right",
+                enabled: viewModel.canGoNext,
+                highlighted: hasSuccess && viewModel.canGoNext
+            ) {
+                withAnimation(.easeInOut(duration: 0.2)) { viewModel.goToNext() }
+            }
+            .accessibilityLabel("Next phrase")
+        }
+    }
+
+    /// Botão circular de navegação (anterior/próxima). Quando `highlighted`,
+    /// ganha destaque verde para sinalizar que o usuário pode avançar.
+    private func navButton(
+        systemName: String,
+        enabled: Bool,
+        highlighted: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: 22, weight: .semibold))
+                .foregroundStyle(
+                    highlighted ? .white : .white.opacity(enabled ? 0.9 : 0.25)
+                )
+                .frame(width: 56, height: 56)
+                .background {
+                    if highlighted {
+                        Circle().fill(Color.green)
+                    }
+                }
+                .glassEffect(in: Circle())
+                .scaleEffect(highlighted ? 1.08 : 1.0)
+                .animation(.easeInOut(duration: 0.2), value: highlighted)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 
     // MARK: - Mic Button (push-to-talk)

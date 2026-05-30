@@ -11,7 +11,7 @@ import Foundation
 
 enum PracticeFeedback: Equatable {
     case idle
-    /// O usuário acertou com 1, 2 ou 3 estrelas. Avança automaticamente.
+    /// O usuário acertou com 1, 2 ou 3 estrelas. O avanço é manual (botão Next).
     case success(stars: Int, transcript: String)
     /// O usuário errou (similaridade < 70%). Não avança.
     case failure(transcript: String)
@@ -46,8 +46,9 @@ final class CardsPracticeViewModel {
         self.progressService = progressService
         self.speechService   = speechService
 
-        // Começa no primeiro não concluído
-        self.currentIndex = firstUncompletedIndex()
+        // Começa na primeira frase ainda não perfeita (< 3 estrelas), para incentivar
+        // melhorar o que falta. Se todas já têm 3 estrelas, começa do início.
+        self.currentIndex = firstImperfectIndex()
     }
 
     // MARK: - Computed
@@ -59,18 +60,31 @@ final class CardsPracticeViewModel {
 
     var total: Int { phrases.count }
 
-    var completedCount: Int {
-        progressService.completedPhraseCount(for: level)
+    /// Estrelas conquistadas no nível (soma das melhores notas de cada frase).
+    var earnedStars: Int {
+        progressService.earnedStars(for: level)
     }
 
+    /// Máximo de estrelas possível no nível (3 por frase).
+    var totalStars: Int {
+        total * 3
+    }
+
+    /// Progresso medido por estrelas conquistadas / total possível.
     var progressPercent: Double {
-        guard total > 0 else { return 0 }
-        return Double(completedCount) / Double(total)
+        guard totalStars > 0 else { return 0 }
+        return Double(earnedStars) / Double(totalStars)
     }
 
     var isRecording: Bool {
         speechService.isRecording
     }
+
+    /// Posição da frase atual (1-based) para exibição "3 / 50".
+    var currentPosition: Int { currentIndex + 1 }
+
+    var canGoPrevious: Bool { currentIndex > 0 }
+    var canGoNext: Bool { currentIndex < phrases.count - 1 }
 
     /// Melhor pontuação histórica (1-3) para a frase atual. 0 se nunca completou.
     var currentPhraseBestStars: Int {
@@ -105,11 +119,8 @@ final class CardsPracticeViewModel {
             if stars >= 1 {
                 feedback = .success(stars: stars, transcript: transcript)
                 progressService.markPhraseCompleted(id: phrase.id, stars: stars)
-
-                // 3 estrelas avança rápido; 1-2 dá tempo de ler o feedback
-                let delay: Duration = stars == 3 ? .milliseconds(900) : .milliseconds(1700)
-                try? await Task.sleep(for: delay)
-                advance()
+                // Sem avanço automático — o usuário decide quando ir para a próxima
+                // (botão Next) ou tentar de novo para melhorar a nota.
             } else {
                 feedback = .failure(transcript: transcript)
             }
@@ -117,6 +128,23 @@ final class CardsPracticeViewModel {
     }
 
     func resetFeedback() {
+        feedback = .idle
+        showTranslation = false
+    }
+
+    /// Avança para a próxima frase manualmente. Não pula frases já completadas —
+    /// o usuário pode revisitar qualquer card para melhorar a nota.
+    func goToNext() {
+        guard canGoNext else { return }
+        currentIndex += 1
+        feedback = .idle
+        showTranslation = false
+    }
+
+    /// Volta para a frase anterior (permite refazer cards com menos de 3 estrelas).
+    func goToPrevious() {
+        guard canGoPrevious else { return }
+        currentIndex -= 1
         feedback = .idle
         showTranslation = false
     }
@@ -188,28 +216,10 @@ final class CardsPracticeViewModel {
 
     // MARK: - Private — Navigation
 
-    private func advance() {
-        feedback        = .idle
-        showTranslation = false
-
-        // Busca o próximo índice não concluído após o atual
-        let nextIndex = ((currentIndex + 1)..<phrases.count).first {
-            !progressService.isPhraseCompleted(id: phrases[$0].id)
-        }
-        // Se não encontrou após o atual, tenta desde o início
-        ?? (0..<currentIndex).first {
-            !progressService.isPhraseCompleted(id: phrases[$0].id)
-        }
-
-        if let next = nextIndex {
-            currentIndex = next
-        }
-        // Se nil: todas concluídas — permanece no índice atual
-    }
-
-    private func firstUncompletedIndex() -> Int {
+    /// Primeira frase com menos de 3 estrelas. Se todas já estão perfeitas, retorna 0.
+    private func firstImperfectIndex() -> Int {
         phrases.indices.first {
-            !progressService.isPhraseCompleted(id: phrases[$0].id)
+            progressService.bestStars(for: phrases[$0].id) < 3
         } ?? 0
     }
 }

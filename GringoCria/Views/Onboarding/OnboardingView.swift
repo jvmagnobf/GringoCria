@@ -17,22 +17,12 @@ struct OnboardingView: View {
     private let pages: [OnboardingPage] = [
         OnboardingPage(
             title: "Welcome to GringoCria",
-            body: "Learn the Portuguese cariocas actually speak — not textbook phrases, but the real words you'll need at the beach, on the street, and when things get interesting.",
+            body: "Learn the Portuguese cariocas actually speak — the real words you'll need at the beach, on the street, and when things get interesting. No textbook phrases.",
             cristoImage: "CristoPose"
         ),
         OnboardingPage(
-            title: "Real Conversations",
-            body: "Pick a scenario, choose what to say, and see how it plays out. Each conversation branches based on your choices — just like real life. Want to go off-script? The AI Premium chat lets you talk freely, no fixed answers.",
-            cristoImage: "CristoPoseChat"
-        ),
-        OnboardingPage(
-            title: "Know the City",
-            body: "The Rio Tips tab has what locals know and tourists find out the hard way — beach prices, how Pix works, what to watch out for, and the numbers to call if things go wrong.",
-            cristoImage: "CristoPoseInfo"
-        ),
-        OnboardingPage(
-            title: "You're Ready",
-            body: "The vendors won't slow down for you. But at least now you'll know what to say back. Good luck out there.",
+            title: "Practice before it's real",
+            body: "Play out real conversations, train your pronunciation out loud, and check Rio Tips for what locals know. The vendors won't slow down for you — but now you'll know what to say back.",
             cristoImage: "CristoPose2 (1)"
         )
     ]
@@ -71,6 +61,26 @@ struct OnboardingView: View {
                     .padding(.top, 12)
                     .padding(.bottom, 48)
             }
+
+            // Skip — top trailing, dismisses onboarding at any point
+            VStack {
+                HStack {
+                    Spacer()
+                    Button("Skip") {
+                        onComplete()
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.9))
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .environment(\.colorScheme, .dark)
+                    .accessibilityLabel("Skip onboarding")
+                }
+                Spacer()
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 12)
         }
         .contentShape(Rectangle())
         .onTapGesture {

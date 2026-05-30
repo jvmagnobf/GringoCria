@@ -6,6 +6,9 @@ import SwiftUI
 
 struct IntroOverlayView: View {
     let pages: [String]
+    /// Texto do CTA na última página. Quando nil, usa "Tap or swipe to start"
+    /// (fluxo de início de cenário). Em modo ajuda, passe algo como "Tap to close".
+    var finalCTA: String? = nil
     let onComplete: () -> Void
 
     @State private var currentPage = 0
@@ -37,7 +40,7 @@ struct IntroOverlayView: View {
                     }
                 }
 
-                Text(currentPage < pages.count - 1 ? "Tap or swipe to continue" : "Tap or swipe to start")
+                Text(currentPage < pages.count - 1 ? "Tap or swipe to continue" : (finalCTA ?? "Tap or swipe to start"))
                     .font(.caption)
                     .foregroundStyle(.white.opacity(0.6))
                     .padding(.bottom, 48)
