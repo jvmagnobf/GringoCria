@@ -29,6 +29,7 @@ struct ProfileView: View {
             }
             await viewModel?.loadProfilePhoto()
             await viewModel?.loadTotalScenarios()
+            await viewModel?.loadPronunciationStats()
         }
         .fullScreenCover(isPresented: $showingOnboarding) {
             OnboardingView {
@@ -44,6 +45,7 @@ struct ProfileView: View {
             photoSection(viewModel: viewModel)
             nicknameSection(viewModel: viewModel)
             statsSection(viewModel: viewModel)
+            pronunciationSection(viewModel: viewModel)
             actionButtonsSection(viewModel: viewModel)
         }
         .scrollContentBackground(.hidden)
@@ -118,6 +120,56 @@ struct ProfileView: View {
         } header: {
             Text("Progress")
                 .foregroundStyle(.white)
+        }
+    }
+
+    @ViewBuilder
+    private func pronunciationSection(viewModel: ProfileViewModel) -> some View {
+        if !viewModel.pronunciationStats.isEmpty {
+            Section {
+                VStack(spacing: 14) {
+                    // Total de estrelas (destaque)
+                    HStack {
+                        Image(systemName: "star.fill")
+                            .foregroundStyle(.yellow)
+                        Text("Stars earned")
+                        Spacer()
+                        Text("\(viewModel.totalStarsEarned) / \(viewModel.totalStarsPossible)")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Divider()
+
+                    // Detalhe por nível
+                    ForEach(viewModel.pronunciationStats) { stat in
+                        VStack(spacing: 5) {
+                            HStack {
+                                Image(systemName: stat.level.icon)
+                                    .foregroundStyle(.green)
+                                Text(stat.level.titleEN)
+                                    .font(.subheadline)
+                                Spacer()
+                                HStack(spacing: 3) {
+                                    Text("\(stat.earned) / \(stat.total)")
+                                        .font(.subheadline)
+                                        .foregroundStyle(.secondary)
+                                    Image(systemName: "star.fill")
+                                        .font(.caption2)
+                                        .foregroundStyle(.yellow)
+                                }
+                            }
+
+                            ProgressView(value: stat.progress)
+                                .tint(.yellow)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+            } header: {
+                Text("Pronunciation")
+                    .foregroundStyle(.white)
+            }
         }
     }
 

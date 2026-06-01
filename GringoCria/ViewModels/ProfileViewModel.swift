@@ -8,6 +8,18 @@
 import Foundation
 import UIKit
 
+// MARK: - LevelStarStat
+
+/// Estatística de estrelas de um nível de pronúncia, para o "quarto de troféus".
+struct LevelStarStat: Identifiable {
+    let level: PronunciationLevel
+    let earned: Int
+    let total: Int
+
+    var id: PronunciationLevel { level }
+    var progress: Double { total > 0 ? Double(earned) / Double(total) : 0 }
+}
+
 // MARK: - ProfileViewModel
 
 @Observable
@@ -20,6 +32,7 @@ final class ProfileViewModel {
     private(set) var isSaving: Bool = false
     private(set) var statusMessage: String?
     private(set) var totalScenarios: Int = 0
+    private(set) var pronunciationStats: [LevelStarStat] = []
 
     private let profileService: ProfileService
     private let progressService: ProgressService
@@ -29,6 +42,12 @@ final class ProfileViewModel {
     private var hasLoadedProfilePhoto = false
 
     var completedCount: Int { progressService.completedIDs.count }
+
+    /// Total de estrelas conquistadas em todos os níveis de pronúncia.
+    var totalStarsEarned: Int { pronunciationStats.reduce(0) { $0 + $1.earned } }
+
+    /// Total de estrelas possíveis (3 por frase) em todos os níveis.
+    var totalStarsPossible: Int { pronunciationStats.reduce(0) { $0 + $1.total } }
 
     init(
         profileService: ProfileService? = nil,
@@ -99,6 +118,21 @@ final class ProfileViewModel {
             .flatMap { $0.subscenarios }
             .filter { !$0.isLocked }
             .count
+    }
+
+    /// Carrega as estatísticas de estrelas por nível combinando a contagem de frases
+    /// (PronunciationRepository) com as estrelas conquistadas (ProgressService).
+    func loadPronunciationStats() async {
+        guard let phrasesByLevel = try? await PronunciationRepository.load() else { return }
+
+        pronunciationStats = PronunciationLevel.allCases.map { level in
+            let count = phrasesByLevel[level]?.count ?? 0
+            return LevelStarStat(
+                level: level,
+                earned: progressService.earnedStars(for: level),
+                total: count * 3
+            )
+        }
     }
 
     func cancelChanges() {

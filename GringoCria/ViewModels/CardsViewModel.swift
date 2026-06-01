@@ -41,6 +41,21 @@ final class CardsViewModel {
         phrasesByLevel[level] ?? []
     }
 
+    /// Frases já tentadas mas ainda não dominadas (1 ou 2 estrelas), de todos os níveis.
+    /// Ordenadas por estrelas crescente — as mais fracas (1★) aparecem primeiro.
+    /// Frases nunca tentadas (0★) ficam de fora: são "novas", não "revisão".
+    var reviewPhrases: [PronunciationPhrase] {
+        PronunciationLevel.allCases
+            .flatMap { phrasesByLevel[$0] ?? [] }
+            .filter { phrase in
+                let stars = progressService.bestStars(for: phrase.id)
+                return stars >= 1 && stars < 3
+            }
+            .sorted { progressService.bestStars(for: $0.id) < progressService.bestStars(for: $1.id) }
+    }
+
+    var reviewCount: Int { reviewPhrases.count }
+
     func totalCount(for level: PronunciationLevel) -> Int {
         phrases(for: level).count
     }

@@ -17,6 +17,15 @@ enum PracticeFeedback: Equatable {
     case failure(transcript: String)
 }
 
+// MARK: - WordResult
+
+/// Resultado por palavra do alvo: a palavra original e se foi reconhecida na fala.
+struct WordResult: Identifiable {
+    let id = UUID()
+    let display: String
+    let matched: Bool
+}
+
 // MARK: - CardsPracticeViewModel
 
 @Observable
@@ -30,18 +39,15 @@ final class CardsPracticeViewModel {
 
     // MARK: - Private
 
-    private let level:           PronunciationLevel
     private let phrases:         [PronunciationPhrase]
     private let progressService: ProgressService
     private let speechService:   SpeechRecognitionService
 
     init(
-        level: PronunciationLevel,
         phrases: [PronunciationPhrase],
         progressService: ProgressService,
         speechService: SpeechRecognitionService
     ) {
-        self.level           = level
         self.phrases         = phrases
         self.progressService = progressService
         self.speechService   = speechService
@@ -60,9 +66,10 @@ final class CardsPracticeViewModel {
 
     var total: Int { phrases.count }
 
-    /// Estrelas conquistadas no nível (soma das melhores notas de cada frase).
+    /// Estrelas conquistadas neste deck (soma das melhores notas de cada frase).
+    /// Funciona para qualquer conjunto de frases — um nível ou o deck de revisão.
     var earnedStars: Int {
-        progressService.earnedStars(for: level)
+        phrases.reduce(0) { $0 + progressService.bestStars(for: $1.id) }
     }
 
     /// Máximo de estrelas possível no nível (3 por frase).
@@ -90,6 +97,29 @@ final class CardsPracticeViewModel {
     var currentPhraseBestStars: Int {
         guard let phrase = currentPhrase else { return 0 }
         return progressService.bestStars(for: phrase.id)
+    }
+
+    /// Compara cada palavra do alvo com a transcrição. Uma palavra conta como
+    /// reconhecida ("matched") se sua forma normalizada aparece na fala.
+    /// Usado para mostrar visualmente quais palavras o usuário acertou/errou.
+    func wordBreakdown(forTranscript transcript: String) -> [WordResult] {
+        guard let target = currentPhrase?.phrasePT else { return [] }
+
+        let spokenWords = Set(
+            normalize(transcript)
+                .split(separator: " ")
+                .map(String.init)
+        )
+
+        return target
+            .split(separator: " ")
+            .map(String.init)
+            .map { word in
+                let normalizedWord = normalize(word)
+                // Tokens que viram vazio após normalizar (ex.: pontuação solta) não penalizam.
+                let matched = normalizedWord.isEmpty || spokenWords.contains(normalizedWord)
+                return WordResult(display: word, matched: matched)
+            }
     }
 
     // MARK: - Public Actions

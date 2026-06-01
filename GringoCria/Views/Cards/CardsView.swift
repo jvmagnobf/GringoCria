@@ -38,7 +38,7 @@ struct CardsView: View {
             .navigationBarTitleDisplayMode(.large)
             .navigationDestination(for: PracticeDestination.self) { destination in
                 CardsPracticeView(
-                    level: destination.level,
+                    title: destination.title,
                     phrases: destination.phrases,
                     progressService: progressService,
                     speechService: speechService
@@ -66,6 +66,15 @@ struct CardsView: View {
     private func levelList(viewModel: CardsViewModel) -> some View {
         ScrollView {
             VStack(spacing: 16) {
+                // Deck de revisão — só aparece quando há frases para melhorar (1-2★)
+                if viewModel.reviewCount > 0 {
+                    ReviewCard(count: viewModel.reviewCount) {
+                        navigationPath.append(
+                            PracticeDestination(title: "Review", phrases: viewModel.reviewPhrases)
+                        )
+                    }
+                }
+
                 ForEach(PronunciationLevel.allCases, id: \.self) { level in
                     LevelCard(
                         level: level,
@@ -77,7 +86,7 @@ struct CardsView: View {
                         // Premium gate temporariamente desativado — todos os níveis acessíveis.
                         // A flag `level.isPremium` permanece no modelo para reativação futura.
                         let phrases = viewModel.phrases(for: level)
-                        navigationPath.append(PracticeDestination(level: level, phrases: phrases))
+                        navigationPath.append(PracticeDestination(title: level.titleEN, phrases: phrases))
                     }
                 }
             }
@@ -89,13 +98,56 @@ struct CardsView: View {
 
 // MARK: - PracticeDestination (navigation value)
 
-/// Wrapper Hashable para NavigationStack.
+/// Wrapper Hashable para NavigationStack. Identificado pelo título do deck
+/// ("Easy"/"Medium"/"Hard"/"Review"), que é único na tela.
 private struct PracticeDestination: Hashable {
-    let level:   PronunciationLevel
+    let title:   String
     let phrases: [PronunciationPhrase]
 
-    func hash(into hasher: inout Hasher) { hasher.combine(level) }
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.level == rhs.level }
+    func hash(into hasher: inout Hasher) { hasher.combine(title) }
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.title == rhs.title }
+}
+
+// MARK: - ReviewCard
+
+private struct ReviewCard: View {
+    let count: Int
+    let onTap: () -> Void
+
+    var body: some View {
+        Button(action: onTap) {
+            HStack(spacing: 16) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.largeTitle)
+                    .foregroundStyle(.orange)
+                    .frame(width: 44)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Review")
+                        .font(.headline)
+                        .foregroundStyle(.white)
+
+                    Text("\(count) phrase\(count == 1 ? "" : "s") to improve")
+                        .font(.subheadline)
+                        .foregroundStyle(.white.opacity(0.7))
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.subheadline)
+                    .fontWeight(.semibold)
+                    .foregroundStyle(.white.opacity(0.5))
+            }
+            .padding(20)
+            .glassEffect(in: RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16)
+                    .stroke(.orange.opacity(0.4), lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
 }
 
 // MARK: - LevelCard

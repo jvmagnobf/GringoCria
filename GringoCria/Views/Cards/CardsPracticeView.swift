@@ -10,7 +10,7 @@ import SwiftUI
 // MARK: - CardsPracticeView
 
 struct CardsPracticeView: View {
-    let level:           PronunciationLevel
+    let title:           String
     let phrases:         [PronunciationPhrase]
     let progressService: ProgressService
     let speechService:   SpeechRecognitionService
@@ -44,14 +44,32 @@ struct CardsPracticeView: View {
                         .padding(.bottom, 40)
                         .safeAreaPadding(.bottom)
                 }
+                // Haptic conforme o resultado: 3★ sucesso, 2★ médio, 1★ leve, erro = .error
+                .sensoryFeedback(trigger: viewModel.feedback) { _, newValue in
+                    switch newValue {
+                    case .idle:
+                        return nil
+                    case .failure:
+                        return .error
+                    case .success(let stars, _):
+                        switch stars {
+                        case 3:  return .success
+                        case 2:  return .impact(weight: .medium)
+                        default: return .impact(weight: .light)
+                        }
+                    }
+                }
+                // Toque leve ao iniciar a gravação
+                .sensoryFeedback(trigger: viewModel.isRecording) { _, isRecording in
+                    isRecording ? .impact(weight: .light) : nil
+                }
             }
         }
-        .navigationTitle(level.titleEN)
+        .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if viewModel == nil {
                 viewModel = CardsPracticeViewModel(
-                    level: level,
                     phrases: phrases,
                     progressService: progressService,
                     speechService: speechService
@@ -110,6 +128,23 @@ struct CardsPracticeView: View {
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.6)
 
+                // Dica fonética (campo difficultyHint já autorado em todas as frases)
+                if !phrase.difficultyHint.isEmpty {
+                    HStack(spacing: 5) {
+                        Image(systemName: "lightbulb.fill")
+                            .font(.caption2)
+                            .foregroundStyle(.yellow.opacity(0.85))
+                        Text(phrase.difficultyHint)
+                            .font(.caption)
+                            .foregroundStyle(.white.opacity(0.65))
+                    }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 5)
+                    .background(.white.opacity(0.08), in: Capsule())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel("Pronunciation tip: \(phrase.difficultyHint)")
+                }
+
                 if viewModel.showTranslation {
                     Text(phrase.translationEN)
                         .font(.title3)
@@ -161,44 +196,33 @@ struct CardsPracticeView: View {
                     .multilineTextAlignment(.center)
 
             case .success(let stars, let transcript):
-                successView(stars: stars, transcript: transcript)
+                successView(viewModel: viewModel, stars: stars, transcript: transcript)
+                    .id(transcript)
                     .transition(.scale.combined(with: .opacity))
 
             case .failure(let transcript):
-                VStack(spacing: 6) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 36))
-                        .foregroundStyle(.red)
-                    Text("You said: \"\(transcript)\"")
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.85))
-                        .multilineTextAlignment(.center)
-                    Text("Try again")
-                        .font(.caption)
-                        .foregroundStyle(.red.opacity(0.85))
-                }
-                .transition(.scale.combined(with: .opacity))
+                failureView(viewModel: viewModel, transcript: transcript)
+                    .id(transcript)
+                    .transition(.scale.combined(with: .opacity))
             }
         }
-        .frame(minHeight: 110)
+        .frame(minHeight: 120)
         .animation(.easeInOut(duration: 0.25), value: viewModel.feedback)
     }
 
-    /// UI de sucesso com estrelas + mensagem contextual.
-    private func successView(stars: Int, transcript: String) -> some View {
+    /// UI de sucesso com estrelas animadas + breakdown por palavra quando < 3★.
+    private func successView(viewModel: CardsPracticeViewModel, stars: Int, transcript: String) -> some View {
         VStack(spacing: 8) {
-            starsRow(filled: stars, size: 32, spacing: 6)
-                .shadow(color: .yellow.opacity(0.5), radius: 8)
+            CelebrationStars(stars: stars)
 
             Text(successTitle(for: stars))
                 .font(.headline)
                 .foregroundStyle(stars == 3 ? .green : .yellow)
 
             if stars < 3 {
-                VStack(spacing: 2) {
-                    Text("You said: \"\(transcript)\"")
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.7))
+                VStack(spacing: 4) {
+                    highlightedTarget(viewModel.wordBreakdown(forTranscript: transcript))
+                        .font(.callout)
                         .multilineTextAlignment(.center)
                     Text("Hold the mic to try for 3 stars")
                         .font(.caption2)
@@ -208,12 +232,44 @@ struct CardsPracticeView: View {
         }
     }
 
+    /// UI de erro com breakdown por palavra (verde = reconhecida, vermelho = errou).
+    private func failureView(viewModel: CardsPracticeViewModel, transcript: String) -> some View {
+        VStack(spacing: 8) {
+            Image(systemName: "xmark.circle.fill")
+                .font(.system(size: 34))
+                .foregroundStyle(.red)
+
+            highlightedTarget(viewModel.wordBreakdown(forTranscript: transcript))
+                .font(.title3)
+                .multilineTextAlignment(.center)
+
+            Text("Green = nailed it · Red = try again")
+                .font(.caption2)
+                .foregroundStyle(.white.opacity(0.5))
+        }
+    }
+
     private func successTitle(for stars: Int) -> String {
         switch stars {
         case 3:  return "Perfect!"
         case 2:  return "Almost there!"
         default: return "Getting closer!"
         }
+    }
+
+    /// Monta a frase-alvo colorindo cada palavra: verde = reconhecida, vermelho = errou.
+    private func highlightedTarget(_ results: [WordResult]) -> Text {
+        var attr = AttributedString()
+        for (index, result) in results.enumerated() {
+            var piece = AttributedString(result.display)
+            piece.foregroundColor = result.matched ? .green : .red
+            piece.inlinePresentationIntent = .stronglyEmphasized
+            attr.append(piece)
+            if index < results.count - 1 {
+                attr.append(AttributedString(" "))
+            }
+        }
+        return Text(attr)
     }
 
     // MARK: - Stars
@@ -336,10 +392,39 @@ struct CardsPracticeView: View {
     }
 }
 
+// MARK: - CelebrationStars
+
+/// Estrelas que surgem em sequência com um "pop" elástico ao aparecer.
+/// 3★ ganha um brilho mais forte para reforçar a recompensa.
+private struct CelebrationStars: View {
+    let stars: Int
+
+    @State private var appeared = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(0..<3) { index in
+                Image(systemName: index < stars ? "star.fill" : "star")
+                    .font(.system(size: 36, weight: .semibold))
+                    .foregroundStyle(index < stars ? .yellow : .white.opacity(0.25))
+                    .scaleEffect(appeared ? 1 : 0.2)
+                    .opacity(appeared ? 1 : 0)
+                    .animation(
+                        .spring(response: 0.42, dampingFraction: 0.5)
+                            .delay(Double(index) * 0.12),
+                        value: appeared
+                    )
+            }
+        }
+        .shadow(color: .yellow.opacity(stars == 3 ? 0.85 : 0.35), radius: stars == 3 ? 16 : 8)
+        .onAppear { appeared = true }
+    }
+}
+
 #Preview {
     NavigationStack {
         CardsPracticeView(
-            level: .easy,
+            title: "Easy",
             phrases: [
                 PronunciationPhrase(
                     id: "easy-001",
