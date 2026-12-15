@@ -46,15 +46,21 @@ final class CardsPracticeViewModel {
     init(
         phrases: [PronunciationPhrase],
         progressService: ProgressService,
-        speechService: SpeechRecognitionService
+        speechService: SpeechRecognitionService,
+        startPhraseID: String? = nil
     ) {
         self.phrases         = phrases
         self.progressService = progressService
         self.speechService   = speechService
 
-        // Começa na primeira frase ainda não perfeita (< 3 estrelas), para incentivar
-        // melhorar o que falta. Se todas já têm 3 estrelas, começa do início.
-        self.currentIndex = firstImperfectIndex()
+        // Se a galeria pediu uma frase específica (toque numa frase), abre direto nela.
+        // Caso contrário, começa na primeira ainda não perfeita (< 3 estrelas), para
+        // incentivar melhorar o que falta. Se todas já têm 3 estrelas, começa do início.
+        if let startPhraseID, let index = phrases.firstIndex(where: { $0.id == startPhraseID }) {
+            self.currentIndex = index
+        } else {
+            self.currentIndex = firstImperfectIndex()
+        }
     }
 
     // MARK: - Computed

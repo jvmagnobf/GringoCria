@@ -16,6 +16,8 @@ struct ScenarioView: View {
     @State private var showTranslation: Bool = false
     @State private var introCompleted: Bool
     @State private var showIntroHelp: Bool = false
+    /// Escala com Dynamic Type a partir do tamanho base de 60pt.
+    @ScaledMetric(relativeTo: .largeTitle) private var completionIconSize: CGFloat = 60
     @Environment(SpeechService.self) private var speechService
     @Environment(AppState.self) private var appState
     @Environment(ProgressService.self) private var progressService
@@ -132,7 +134,7 @@ struct ScenarioView: View {
     private var introCompleteView: some View {
         VStack(spacing: 24) {
             Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 60))
+                .font(.system(size: completionIconSize))
                 .foregroundStyle(.white)
 
             Text("Now you know what to expect!")

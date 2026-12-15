@@ -59,7 +59,7 @@ struct ProfileSetupView: View {
     private var headerSection: some View {
         VStack(spacing: 10) {
             Text("What should we call you?")
-                .font(.system(size: 30, weight: .bold, design: .rounded))
+                .font(.system(.title, design: .rounded, weight: .bold))
                 .foregroundStyle(.white)
                 .multilineTextAlignment(.center)
 

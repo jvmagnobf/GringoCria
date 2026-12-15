@@ -166,7 +166,7 @@ struct AIChatView: View {
                 Task { await speechService.stopRecording() }
             } label: {
                 Image(systemName: "stop.circle.fill")
-                    .font(.system(size: 22, weight: .bold))
+                    .font(.title2.weight(.bold))
                     .foregroundStyle(.red)
                     .frame(width: 46, height: 46)
                     .background(ChatStyling.sendButtonColor.opacity(0.85))
@@ -179,7 +179,7 @@ struct AIChatView: View {
                 sendMessage()
             } label: {
                 Image(systemName: "paperplane.fill")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.title3.weight(.bold))
                     .foregroundStyle(Color.blue.opacity(0.95))
                     .frame(width: 46, height: 46)
                     .background(ChatStyling.sendButtonColor)
@@ -192,7 +192,7 @@ struct AIChatView: View {
                 Task { await toggleRecording() }
             } label: {
                 Image(systemName: "mic.fill")
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.title3.weight(.bold))
                     .foregroundStyle(Color(.systemGray2))
                     .frame(width: 46, height: 46)
                     .background(ChatStyling.sendButtonColor.opacity(0.75))

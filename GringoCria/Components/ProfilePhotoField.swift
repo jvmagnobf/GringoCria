@@ -23,6 +23,8 @@ struct ProfilePhotoField: View {
     @State private var showSourceDialog = false
     @State private var showCamera = false
     @State private var showPhotosPicker = false
+    /// Badge da câmera escala junto com o texto (Dynamic Type).
+    @ScaledMetric(relativeTo: .footnote) private var cameraBadgeSize: CGFloat = 30
 
     var body: some View {
         Button {
@@ -35,9 +37,9 @@ struct ProfilePhotoField: View {
             )
             .overlay(alignment: .bottomTrailing) {
                 Image(systemName: "camera.fill")
-                    .font(.system(size: 13, weight: .semibold))
+                    .font(.footnote.weight(.semibold))
                     .foregroundStyle(.white)
-                    .frame(width: 30, height: 30)
+                    .frame(width: cameraBadgeSize, height: cameraBadgeSize)
                     .background(Color.blue)
                     .clipShape(Circle())
                     .overlay(Circle().stroke(.white, lineWidth: 2))

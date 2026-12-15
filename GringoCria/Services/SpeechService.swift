@@ -7,8 +7,6 @@
 
 import AVFoundation
 
-// TODO: avaliar controle de velocidade via AVSpeechUtterance.rate
-
 // MARK: - SpeechService
 //
 // @MainActor garante que todas as propriedades @Observable sejam acessadas
@@ -23,6 +21,8 @@ import AVFoundation
 final class SpeechService: NSObject {
     private let synthesizer = AVSpeechSynthesizer()
     private(set) var isSpeaking: Bool             = false
+    /// True enquanto a fala atual foi pedida em velocidade lenta (botão tartaruga).
+    private(set) var isSpeakingSlow: Bool         = false
     private(set) var currentSpeakingStepId: UUID? = nil
 
     override init() {
@@ -32,23 +32,39 @@ final class SpeechService: NSObject {
 
     // MARK: - Public
 
-    func speak(text: String, stepId: UUID) {
+    /// Fala o texto em pt-BR. Com `slow: true`, usa velocidade reduzida para o
+    /// aprendiz destrinchar sílaba por sílaba (botão tartaruga).
+    func speak(text: String, stepId: UUID, slow: Bool = false) {
         // Para fala anterior se houver
         if synthesizer.isSpeaking {
             synthesizer.stopSpeaking(at: .immediate)
         }
 
+        // Garante a sessão em modo de reprodução. Sem isto, o TTS fica mudo nos Cards:
+        // o SpeechRecognitionService deixa a sessão em `.record` (e desativada) após
+        // gravar, categoria que não permite playback. `.playback` também faz o áudio
+        // tocar mesmo com o telefone no silencioso — desejável para ouvir a frase.
+        configureAudioSessionForPlayback()
+
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = bestPortugueseBRVoice()
-        // Ligeiramente mais devagar que o default (0.5) para facilitar o aprendizado
-        utterance.rate = 0.47
+        // Normal: ligeiramente abaixo do default (0.5) para facilitar o aprendizado.
+        // Lenta: bem reduzida, sem soar robótica demais.
+        utterance.rate = slow ? 0.30 : 0.47
 
         currentSpeakingStepId = stepId
+        isSpeakingSlow = slow
         isSpeaking = true
         synthesizer.speak(utterance)
     }
 
     // MARK: - Private
+
+    private func configureAudioSessionForPlayback() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(.playback, mode: .spokenAudio, options: [])
+        try? session.setActive(true, options: [])
+    }
 
     /// Retorna a melhor voz pt-BR disponível no dispositivo:
     /// Premium > Enhanced > Default. Vozes de qualidade superior
@@ -64,6 +80,7 @@ final class SpeechService: NSObject {
     func stop() {
         synthesizer.stopSpeaking(at: .immediate)
         isSpeaking = false
+        isSpeakingSlow = false
         currentSpeakingStepId = nil
     }
 }
@@ -83,6 +100,7 @@ extension SpeechService: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
         Task { @MainActor [weak self] in
             self?.isSpeaking = false
+            self?.isSpeakingSlow = false
             self?.currentSpeakingStepId = nil
         }
     }
@@ -90,6 +108,7 @@ extension SpeechService: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
         Task { @MainActor [weak self] in
             self?.isSpeaking = false
+            self?.isSpeakingSlow = false
             self?.currentSpeakingStepId = nil
         }
     }

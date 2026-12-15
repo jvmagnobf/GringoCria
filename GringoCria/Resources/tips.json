@@ -3,13 +3,13 @@
     "id": "paying",
     "emoji": "💸",
     "title": "Paying for things",
-    "body": "Cash (reais), card, and Pix all work. Pix is Brazil's instant transfer system — think Venmo but faster, and basically everyone uses it. Carry some cash for beach vendors and street food. Not all of them take card."
+    "body": "Cash (reais), card, and Pix all work. Pix is Brazil's instant transfer system — money moves in seconds, it's free, and basically everyone uses it. Carry some cash for beach vendors and street food. Not all of them take card."
   },
   {
     "id": "prices",
     "emoji": "🏖️",
     "title": "Beach prices",
-    "body": "Chair or sunshade: R$10–20 each. Mate: R$5–10 (ask to taste before buying). Caipirinha: R$10–25 depending on where you are. If someone quotes way above these, just negotiate. It almost always works."
+    "body": "Chair or sunshade: R$10–20 each. Matte: R$5–10 (ask to taste before buying). Caipirinha: R$10–25 depending on where you are. If someone quotes way above these, just negotiate. It almost always works."
   },
   {
     "id": "gringo",
@@ -33,7 +33,7 @@
     "id": "navigation",
     "emoji": "🗺️",
     "title": "Getting around",
-    "body": "Check your route before leaving, not while walking. Download offline maps since some areas get spotty signal. If a street feels off, trust that feeling and turn back. Rio's contrasts can be sharp."
+    "body": "Check your route before leaving, not while walking. Download offline maps since some areas get spotty signal. If a street feels off, trust that feeling and turn back. In Rio, a calm street and a sketchy one can be a block apart."
   },
   {
     "id": "card",
@@ -57,6 +57,6 @@
     "id": "blendin",
     "emoji": "🌀",
     "title": "Blend in",
-    "body": "Leave the expensive jewelry, watches, and designer bags at the hotel. Dress simply — locals do too. Ask the price before you commit, negotiate, and pay only after you're sure."
+    "body": "Leave the expensive jewelry, watches, and designer bags at the hotel. Dress simply — locals do too. Flip-flops, shorts, and a plain shirt are basically the local uniform."
   }
 ]

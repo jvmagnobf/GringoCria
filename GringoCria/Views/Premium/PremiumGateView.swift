@@ -16,13 +16,15 @@ struct PremiumGateView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var purchaseError: String?
+    /// Escala com Dynamic Type a partir do tamanho base de 56pt.
+    @ScaledMetric(relativeTo: .largeTitle) private var headerIconSize: CGFloat = 56
 
     var body: some View {
         VStack(spacing: 0) {
             // Header
             VStack(spacing: 16) {
                 Image(systemName: "brain")
-                    .font(.system(size: 56))
+                    .font(.system(size: headerIconSize))
                     .foregroundStyle(.blue)
                     .padding(.top, 48)
 

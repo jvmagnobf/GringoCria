@@ -21,6 +21,8 @@ struct AIChatEntryView: View {
     @Environment(PremiumService.self) private var premiumService
 
     @State private var viewModel = AIChatEntryViewModel()
+    /// Escala com Dynamic Type a partir do tamanho base de 48pt.
+    @ScaledMetric(relativeTo: .largeTitle) private var comingSoonIconSize: CGFloat = 48
 
     var body: some View {
         Group {
@@ -47,7 +49,7 @@ struct AIChatEntryView: View {
     private var comingSoonView: some View {
         VStack(spacing: 16) {
             Image(systemName: "clock.badge.questionmark")
-                .font(.system(size: 48))
+                .font(.system(size: comingSoonIconSize))
                 .foregroundStyle(.secondary)
 
             Text("Coming Soon")

@@ -99,24 +99,28 @@ struct ProfileView: View {
 
     private func statsSection(viewModel: ProfileViewModel) -> some View {
         Section {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("Scenarios completed")
-                    Spacer()
-                    Text("\(viewModel.completedCount) / \(viewModel.totalScenarios)")
-                        .fontWeight(.semibold)
-                        .foregroundStyle(.secondary)
-                }
+            NavigationLink {
+                CompletedScenariosView()
+            } label: {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        Text("Scenarios completed")
+                        Spacer()
+                        Text("\(viewModel.completedCount) / \(viewModel.totalScenarios)")
+                            .fontWeight(.semibold)
+                            .foregroundStyle(.secondary)
+                    }
 
-                if viewModel.totalScenarios > 0 {
-                    ProgressView(
-                        value: Double(viewModel.completedCount),
-                        total: Double(viewModel.totalScenarios)
-                    )
-                    .tint(.blue)
+                    if viewModel.totalScenarios > 0 {
+                        ProgressView(
+                            value: Double(viewModel.completedCount),
+                            total: Double(viewModel.totalScenarios)
+                        )
+                        .tint(.blue)
+                    }
                 }
+                .padding(.vertical, 4)
             }
-            .padding(.vertical, 4)
         } header: {
             Text("Progress")
                 .foregroundStyle(.white)

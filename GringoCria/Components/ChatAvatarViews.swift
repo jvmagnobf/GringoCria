@@ -51,7 +51,7 @@ struct ChatUserAvatarView: View {
                     .fill(ChatStyling.userAvatarBackground)
                     .overlay {
                         Image(systemName: "person.fill")
-                            .font(.system(size: 16, weight: .semibold))
+                            .font(.callout.weight(.semibold))
                             .foregroundStyle(ChatStyling.userBubbleColor)
                     }
             }

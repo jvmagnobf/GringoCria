@@ -41,8 +41,12 @@ struct CardsView: View {
                     title: destination.title,
                     phrases: destination.phrases,
                     progressService: progressService,
-                    speechService: speechService
+                    speechService: speechService,
+                    startPhraseID: destination.startPhraseID
                 )
+            }
+            .navigationDestination(for: LevelDestination.self) { destination in
+                LevelPhrasesView(level: destination.level, phrases: destination.phrases)
             }
         }
         .task {
@@ -85,8 +89,9 @@ struct CardsView: View {
                     ) {
                         // Premium gate temporariamente desativado — todos os níveis acessíveis.
                         // A flag `level.isPremium` permanece no modelo para reativação futura.
+                        // Abre a lista de frases do nível; a prática é iniciada de lá.
                         let phrases = viewModel.phrases(for: level)
-                        navigationPath.append(PracticeDestination(title: level.titleEN, phrases: phrases))
+                        navigationPath.append(LevelDestination(level: level, phrases: phrases))
                     }
                 }
             }
@@ -100,12 +105,31 @@ struct CardsView: View {
 
 /// Wrapper Hashable para NavigationStack. Identificado pelo título do deck
 /// ("Easy"/"Medium"/"Hard"/"Review"), que é único na tela.
-private struct PracticeDestination: Hashable {
+/// Internal (não private) para que `LevelPhrasesView` também possa iniciar a prática.
+struct PracticeDestination: Hashable {
     let title:   String
     let phrases: [PronunciationPhrase]
+    /// Quando definido, a prática abre direto nesta frase (toque numa frase da galeria).
+    var startPhraseID: String? = nil
 
-    func hash(into hasher: inout Hasher) { hasher.combine(title) }
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.title == rhs.title }
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(startPhraseID)
+    }
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.title == rhs.title && lhs.startPhraseID == rhs.startPhraseID
+    }
+}
+
+// MARK: - LevelDestination (navigation value)
+
+/// Abre a galeria de frases de um nível (Easy/Medium/Hard). Identificado pelo nível.
+private struct LevelDestination: Hashable {
+    let level:   PronunciationLevel
+    let phrases: [PronunciationPhrase]
+
+    func hash(into hasher: inout Hasher) { hasher.combine(level) }
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.level == rhs.level }
 }
 
 // MARK: - ReviewCard

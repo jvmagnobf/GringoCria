@@ -14,6 +14,8 @@ struct CardsPracticeView: View {
     let phrases:         [PronunciationPhrase]
     let progressService: ProgressService
     let speechService:   SpeechRecognitionService
+    /// Quando definido, a prática começa nesta frase (toque numa frase da galeria).
+    var startPhraseID:   String? = nil
 
     @Environment(SpeechService.self) private var ttsService
 
@@ -72,7 +74,8 @@ struct CardsPracticeView: View {
                 viewModel = CardsPracticeViewModel(
                     phrases: phrases,
                     progressService: progressService,
-                    speechService: speechService
+                    speechService: speechService,
+                    startPhraseID: startPhraseID
                 )
             }
         }
@@ -117,13 +120,13 @@ struct CardsPracticeView: View {
                 HStack {
                     Spacer()
                     if viewModel.currentPhraseBestStars > 0 {
-                        starsRow(filled: viewModel.currentPhraseBestStars, size: 12, spacing: 2, dimmed: true)
+                        starsRow(filled: viewModel.currentPhraseBestStars, font: .caption.weight(.semibold), spacing: 2, dimmed: true)
                             .transition(.opacity)
                     }
                 }
 
                 Text(phrase.phrasePT)
-                    .font(.system(size: 32, weight: .bold, design: .rounded))
+                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     .foregroundStyle(.white)
                     .multilineTextAlignment(.center)
                     .minimumScaleFactor(0.6)
@@ -154,15 +157,25 @@ struct CardsPracticeView: View {
                 }
 
                 HStack(spacing: 24) {
-                    // Ouvir a frase em pt-BR
+                    // Ouvir a frase em pt-BR (velocidade normal)
                     Button {
                         ttsService.speak(text: phrase.phrasePT, stepId: UUID())
                     } label: {
-                        Image(systemName: ttsService.isSpeaking ? "speaker.wave.3.fill" : "speaker.wave.2")
+                        Image(systemName: ttsService.isSpeaking && !ttsService.isSpeakingSlow ? "speaker.wave.3.fill" : "speaker.wave.2")
                             .font(.title2)
-                            .foregroundStyle(ttsService.isSpeaking ? .green : .white.opacity(0.7))
+                            .foregroundStyle(ttsService.isSpeaking && !ttsService.isSpeakingSlow ? .green : .white.opacity(0.7))
                     }
                     .accessibilityLabel("Hear the phrase")
+
+                    // Ouvir devagar (tartaruga) — para destrinchar sílaba por sílaba
+                    Button {
+                        ttsService.speak(text: phrase.phrasePT, stepId: UUID(), slow: true)
+                    } label: {
+                        Image(systemName: "tortoise.fill")
+                            .font(.title2)
+                            .foregroundStyle(ttsService.isSpeakingSlow ? .green : .white.opacity(0.7))
+                    }
+                    .accessibilityLabel("Hear the phrase slowly")
 
                     // Alternar tradução
                     Button {
@@ -236,7 +249,7 @@ struct CardsPracticeView: View {
     private func failureView(viewModel: CardsPracticeViewModel, transcript: String) -> some View {
         VStack(spacing: 8) {
             Image(systemName: "xmark.circle.fill")
-                .font(.system(size: 34))
+                .font(.largeTitle)
                 .foregroundStyle(.red)
 
             highlightedTarget(viewModel.wordBreakdown(forTranscript: transcript))
@@ -275,11 +288,12 @@ struct CardsPracticeView: View {
     // MARK: - Stars
 
     /// Linha de até 3 estrelas. `filled` define quantas estão preenchidas.
-    private func starsRow(filled: Int, size: CGFloat, spacing: CGFloat, dimmed: Bool = false) -> some View {
+    /// Recebe `Font` (em vez de tamanho fixo) para escalar com Dynamic Type.
+    private func starsRow(filled: Int, font: Font, spacing: CGFloat, dimmed: Bool = false) -> some View {
         HStack(spacing: spacing) {
             ForEach(0..<3) { index in
                 Image(systemName: index < filled ? "star.fill" : "star")
-                    .font(.system(size: size, weight: .semibold))
+                    .font(font)
                     .foregroundStyle(
                         index < filled
                             ? (dimmed ? Color.yellow.opacity(0.65) : Color.yellow)
@@ -334,7 +348,7 @@ struct CardsPracticeView: View {
     ) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
-                .font(.system(size: 22, weight: .semibold))
+                .font(.title2.weight(.semibold))
                 .foregroundStyle(
                     highlighted ? .white : .white.opacity(enabled ? 0.9 : 0.25)
                 )
@@ -362,7 +376,7 @@ struct CardsPracticeView: View {
             .frame(width: 80, height: 80)
             .overlay {
                 Image(systemName: isRecording ? "mic.fill" : "mic")
-                    .font(.system(size: 32))
+                    .font(.largeTitle)
                     .foregroundStyle(.white)
             }
             .glassEffect(in: Circle())
@@ -400,12 +414,14 @@ private struct CelebrationStars: View {
     let stars: Int
 
     @State private var appeared = false
+    /// Escala com Dynamic Type a partir do tamanho base de 36pt.
+    @ScaledMetric(relativeTo: .largeTitle) private var starSize: CGFloat = 36
 
     var body: some View {
         HStack(spacing: 8) {
             ForEach(0..<3) { index in
                 Image(systemName: index < stars ? "star.fill" : "star")
-                    .font(.system(size: 36, weight: .semibold))
+                    .font(.system(size: starSize, weight: .semibold))
                     .foregroundStyle(index < stars ? .yellow : .white.opacity(0.25))
                     .scaleEffect(appeared ? 1 : 0.2)
                     .opacity(appeared ? 1 : 0)
